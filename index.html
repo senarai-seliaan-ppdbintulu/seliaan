@@ -108,7 +108,7 @@ tbody td.empty{display:block!important;grid-column:1/-1;background:var(--card);b
 <section id="lk" hidden><h2>Aplikasi dikunci</h2><label>Masukkan PIN<input id="lpin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="err" id="lerr" role="alert"></div><button class="pri" id="lgo">Buka</button><button class="sec" id="lforgot">Lupa PIN</button></section>
 <div class="wrap" id="app">
 <header class="hd"><span class="lgb"><img id="hl1" alt="Logo Jabatan Penjara"></span><div class="ht"><b>Sistem Seliaan ODP dan OBB</b><span>Pejabat Parol Daerah Bintulu / Stesen Parol Daerah Tatau</span></div><span class="lgb"><img id="hl2" alt="Logo Parol"></span></header>
-<div class="ub"><span id="who">Data disimpan dalam peranti ini sahaja. (v4.6)</span><button class="sec" id="bsync" hidden>Selaras</button><button class="sec" id="bhelp">Bantuan</button><button class="sec" id="bdata">Data dan PIN</button><button class="sec" id="blout" hidden>Log keluar</button></div>
+<div class="ub"><span id="who">Data disimpan dalam peranti ini sahaja. (v4.7)</span><button class="sec" id="bsync" hidden>Selaras</button><button class="sec" id="bhelp">Bantuan</button><button class="sec" id="bdata">Data dan PIN</button><button class="sec" id="blout" hidden>Log keluar</button></div>
 <div class="tabs" id="main"><button class="on" data-m="dash">Dashboard</button><button data-m="odp">ODP</button><button data-m="obb">OBB</button></div>
 <section id="dash" aria-live="polite"></section>
 <section id="odp" hidden>
@@ -169,6 +169,8 @@ tbody td.empty{display:block!important;grid-column:1/-1;background:var(--card);b
 <label class="w">Sebab panggil balik (nyatakan)<input id="bsebab"></label>
 <label>Tarikh mohon panggil balik<input id="bmohon" type="date"></label>
 <label>Tarikh panggil balik (berkuatkuasa)<input id="bkuat" type="date"></label>
+<label>Lokasi panggil balik / status<select id="btempat"><option value="">Pilih</option><option>Penjara</option><option>Balai Polis</option><option>Menghilangkan diri / tidak dikesan</option><option>Lain-lain</option></select></label>
+<label>Nama tempat / catatan<input id="bnama" placeholder="Contoh: Penjara Miri / Balai Polis Bintulu"></label>
 <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pri" id="bsave">Simpan panggil balik</button><button type="button" class="sec" id="bnew">Panggil balik baharu</button></div>
 </div>
 <p class="hint" id="bmsg" role="status" style="padding:0 16px"></p>
@@ -429,8 +431,8 @@ var COLS=[['Bil.'],['Nama','nama'],['No. KP','kp'],['No. SMPP','smpp'],['Jantina
 var WID=[6,26,16,14,10,10,10,18,18,22,12,12,14,10,12,18,32,24,14,26,14,14,16,16,30,22,16];
 function PC(){return[[C.pl.jenis,'jenis',0,'p'],[C.pl.tarikh,'tarikh',1,'p'],[C.pl.tempat,'_t',0,'p'],[C.pl.gantung,'gantung',1,'p'],[C.pl.batal,'batal',1,'p']]}
 function pcell(r,c){var l=r.pel||[];return l.map(function(p,i){var v=c[1]==='_t'?((p.tempat||'')+(p.nama?' ('+p.nama+')':'')):(c[2]?dmy(p[c[1]]):(p[c[1]]||''));return (l.length>1?(i+1)+') ':'')+(v||'-')}).join('\n')}
-function PB(){return[['Sebab Panggil Balik (Lain)','sebab',0,'b'],['Tarikh Mohon Panggil Balik (Sebab Lain)','mohon',1,'b'],['Tarikh Panggil Balik Berkuatkuasa (Sebab Lain)','kuat',1,'b']]}
-function bcell(r,c){var l=r.pbl||[];return l.map(function(p,i){var v=c[2]?dmy(p[c[1]]):(p[c[1]]||'');return (l.length>1?(i+1)+') ':'')+(v||'-')}).join('\n')}
+function PB(){return[['Sebab Panggil Balik (Lain)','sebab',0,'b'],['Tarikh Mohon Panggil Balik (Sebab Lain)','mohon',1,'b'],['Tarikh Panggil Balik Berkuatkuasa (Sebab Lain)','kuat',1,'b'],['Lokasi Panggil Balik / Status (Sebab Lain)','_t',0,'b']]}
+function bcell(r,c){var l=r.pbl||[];return l.map(function(p,i){var v=c[1]==='_t'?(((p.tempat||'')+(p.nama?' ('+p.nama+')':'')).trim()):(c[2]?dmy(p[c[1]]):(p[c[1]]||''));return (l.length>1?(i+1)+') ':'')+(v||'-')}).join('\n')}
 function wd(i){if(C.key==='obb'){if(i===2)return 12;if(i>2)return WID[i-1]}return WID[i]}
 var CMP=['nama','kategori','kp','smpp','kes','mula','tamat','_ef','daerah','alamat'];
 function colsFor(list,v){var b=COLS.map(function(c){var l=C.hd[c[1]];return l?[l].concat(c.slice(1)):c});if(C.key==='obb')b.splice(2,0,['Kategori','kategori']);
@@ -438,7 +440,7 @@ var has=function(f){return list.some(f)};
 if(v==='pel')return b.filter(function(c){return c[1]===undefined||CMP.indexOf(c[1])>-1}).concat(PC()).concat(has(function(r){return (r.pbl||[]).length})?PB():[]).concat((has(function(r){return r.bb&&r.bb.t})||allBebas(list))?[['Sebab Pembebasan','_bs'],['Ulasan Pembebasan','_bk']]:[]);
 return b.concat(has(function(r){return (r.pel||[]).length})?PC():[]).concat(has(function(r){return (r.pdh||[]).length})?PD():[]).concat(has(function(r){return (r.pbl||[]).length})?PB():[]).concat((has(function(r){return r.bb&&r.bb.t})||allBebas(list))?[['Sebab Pembebasan','_bs'],['Ulasan Pembebasan','_bk']]:[])}
 var KW={nama:26,kategori:12,kp:16,smpp:14,jantina:10,agama:10,bangsa:10,perintah:18,dari:18,kes:22,mula:12,tamat:12,_ef:14,tempoh:10,daerah:12,kerja:18,alamat:34,_bs:32,_bk:28};
-var PW={p:{jenis:26,tarikh:15,_t:28,gantung:16,batal:16},d:{jenis:24,mohon:16,alamat:30,lokasi:22,lulus:16},b:{sebab:26,mohon:16,kuat:16}};
+var PW={p:{jenis:26,tarikh:15,_t:28,gantung:16,batal:16},d:{jenis:24,mohon:16,alamat:30,lokasi:22,lulus:16},b:{sebab:26,mohon:16,kuat:16,_t:28}};
 function colW(c,i){if(i===0&&c.length===1)return 6;if(c[3]&&PW[c[3]])return PW[c[3]][c[1]]||16;return KW[c[1]]||16}
 function cell(r,c,i){if(c[1]==='nama'&&c.length<=2&&(r.hist||[]).length&&!c[3])return String(r.nama||'')+'\n(Pernah dipantau)';if(c[3]==='b')return bcell(r,c);if(c[1]==='kategori')return r.kategori||'Biasa';if(c[1]==='_ef')return dmy((r.bb&&r.bb.t)||efTamat(r));if(c[1]==='_bs')return sebabBebas(r);if(c[1]==='_bk')return r.bb&&r.bb.t?(r.bb.k||''):'';if(c[1]==='tempoh')return (r.mula&&r.tamat)?days(r.mula,r.tamat)+1:'';if(c[3]==='p')return pcell(r,c);if(c[3]==='d')return dcell(r,c);if(c[1]==='alamat'&&c.length===2)return alamatText(r);return c.length===1?i+1:(c[2]?dmy(r[c[1]]):(r[c[1]]==null?'':r[c[1]]))}
 function offOK(r,off){return !off||(off==='__lain'?(r.pejabat!==P1&&r.pejabat!==P2):r.pejabat===off)}
@@ -461,7 +463,7 @@ function cPerson(){var c=[pcol('Bil.',function(r,q,i){return i+1},6),pcol('Nama'
 if(C.key==='obb')c.push(pcol('Kategori',function(r){return r.kategori||'Biasa'},12));
 c.push(pcol('No. KP',function(r){return r.kp||''},16),pcol('No. SMPP',function(r){return r.smpp||''},14),pcol(C.key==='obb'?'Tarikh Mula Lesen':'Tarikh Mula Parol',function(r){return dd(r.mula)},13),pcol(C.key==='obb'?'Tarikh Tamat Lesen':'Tarikh Tamat Parol',function(r){return dd(r.tamat)},13),pcol(C.hd.alamat||'Alamat Diparol',function(r){return alamatText(r)},34));return c}
 function iPel(){return [icol(C.pl.jenis,function(r,q){return q&&q.jenis||'-'},28),icol(C.pl.tarikh,function(r,q){return q?dd(q.tarikh):'-'},15),icol('Tempat Ditahan / Status',function(r,q){return q?(((q.tempat||'')+(q.nama?' - '+q.nama:''))||'-'):'-'},28),icol(C.pl.gantung,function(r,q){return q?dd(q.gantung):'-'},16),icol(C.pl.batal,function(r,q){return q?dd(q.batal):'-'},16)]}
-function iPbl(){return [icol('Sebab Panggil Balik (Lain)',function(r,q){return q&&q.sebab||'-'},34),icol('Tarikh Mohon Panggil Balik',function(r,q){return q?dd(q.mohon):'-'},16),icol('Tarikh Panggil Balik (Berkuatkuasa)',function(r,q){return q?dd(q.kuat):'-'},18)]}
+function iPbl(){return [icol('Sebab Panggil Balik (Lain)',function(r,q){return q&&q.sebab||'-'},34),icol('Tarikh Mohon Panggil Balik',function(r,q){return q?dd(q.mohon):'-'},16),icol('Tarikh Panggil Balik (Berkuatkuasa)',function(r,q){return q?dd(q.kuat):'-'},18),icol('Lokasi Panggil Balik / Status',function(r,q){return q?(((q.tempat||'')+(q.nama?' ('+q.nama+')':'')).trim()||'-'):'-'},28)]}
 function iPdh(){return [icol('Jenis Permohonan',function(r,q){return q?jlab(q.jenis):'-'},26),icol('Tarikh Permohonan',function(r,q){return q?dd(q.mohon):'-'},15),icol('Alamat Dipohon (Baharu)',function(r,q){return q?((q.alamat||'-')+(q.jenisA?' ('+q.jenisA+')':'')):'-'},32),icol('Lokasi PPD / SPD Baharu',function(r,q){return q&&q.lokasi||'-'},24),icol('Tarikh Diluluskan / Kuatkuasa',function(r,q){return q?dd(q.lulus):'-'},16)]}
 function cc(list,skip){return list.some(function(r){return catatan(r,skip)})?[pcol('Catatan',function(r){return catatan(r,skip)},34)]:[]}
 function baseCols(list){var b=COLS.map(function(c){var l=C.hd[c[1]];return l?[l].concat(c.slice(1)):c});if(C.key==='obb')b.splice(2,0,['Kategori','kategori']);
@@ -670,7 +672,7 @@ function lapData(key,off){var res={};['odp','obb'].forEach(function(k){res[k]=wi
 (allData()[k]||[]).forEach(function(r){if(r.del)return;var s=st(r),ai=alamatInfo(r),lc=loc(ai.a,ai.j,ai.nm),
 row=function(f,l,x){return Object.assign({nama:r.nama,smpp:f.smpp||r.smpp||'',kp:r.kp,jan:r.jantina,kat:f.kategori||r.kategori||'',kes:f.kes||'',per:f.perintah||'',mula:f.mula,tamat:f.tamat,pej:f.pejabat,lok:l},x||{})},
 pels=function(f,l,pl,pb){(pl||[]).forEach(function(x){if(inPer(x.tarikh,key)||inPer(x.gantung,key)||inPer(x.batal,key))o.pel.push(row(f,l,{jenis:x.jenis||'-',t:x.tarikh,g:x.gantung,b:x.batal,tp:(x.tempat||'')+(x.nama?' ('+x.nama+')':'')}))});
-if(k==='obb')(pb||[]).forEach(function(q){if(inPer(q.mohon,key)||inPer(q.kuat,key))o.pel.push(row(f,l,{jenis:'(Sebab lain) '+(q.sebab||'-'),t:'',g:q.mohon,b:q.kuat,tp:''}))})};
+if(k==='obb')(pb||[]).forEach(function(q){if(inPer(q.mohon,key)||inPer(q.kuat,key))o.pel.push(row(f,l,{jenis:'(Sebab lain) '+(q.sebab||'-'),t:'',g:q.mohon,b:q.kuat,tp:((q.tempat||'')+(q.nama?' ('+q.nama+')':'')).trim()}))})};
 if(!off||r.pejabat===off){if(inPer(r.mula,key))o.rec.push(row(r,lc));
 if(s==='bebas'){var bd=(r.bb&&r.bb.t)?r.bb.t:efTamat(r);if(inPer(bd,key))o.beb.push(row(r,lc,{bebas:bd,sebab:bbLabel((r.bb&&r.bb.t&&r.bb.s)||'tamat')+((r.bb&&r.bb.t&&r.bb.k)?' - '+r.bb.k:'')}))}
 pels(r,lc,r.pel,r.pbl)}
@@ -817,7 +819,7 @@ var CFG=(window.SLN_FB&&window.SLN_FB.apiKey&&window.SLN_FB.projectId)?window.SL
 try{RCM=JSON.parse(localStorage.getItem(RCK)||'{}')}catch(e){RCM={}}
 function saveRC(){try{localStorage.setItem(RCK,JSON.stringify(RCM))}catch(e){}}
 function kick(){if(!CFG||!AUTH)return;clearTimeout(kt);kt=setTimeout(function(){syncNow()},1500)}
-function setSyn(t){$('who').textContent=t+' (v4.6)'}
+function setSyn(t){$('who').textContent=t+' (v4.7)'}
 function fbBase(){return 'https://firestore.googleapis.com/v1/projects/'+CFG.projectId+'/databases/(default)/documents'}
 function loadAuth(){try{AUTH=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){AUTH=null}}
 function saveAuth(){try{if(AUTH)localStorage.setItem(AK,JSON.stringify(AUTH));else localStorage.removeItem(AK)}catch(e){}}
@@ -881,12 +883,12 @@ $('yrs').addEventListener('click',function(e){var b=e.target.closest('button[dat
 $('yrs').addEventListener('change',function(e){if(e.target.id==='yb'){YB=e.target.value;render()}});
 $('kat').addEventListener('change',function(){KT=this.value;render()});
 var pe3=null;
-function clearB(){pe3=null;['bsebab','bmohon','bkuat'].forEach(function(k){$(k).value=''})}
-function drawB(r){var l=r.pbl||[];$('blist').innerHTML=l.length?l.map(function(q,i){return '<div class="pc'+(pe3===i?' on':'')+'"><span><b>'+esc(q.sebab)+'</b><br>Mohon: '+(dmy(q.mohon)||'-')+' | Berkuatkuasa: '+(dmy(q.kuat)||'Belum diluluskan')+'</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sec" data-bi="'+i+'">Kemas kini</button><button type="button" class="sec" style="color:var(--dg)" data-bd="'+i+'">Padam</button></span></div>'}).join(''):'<p class="hint" style="padding:0 16px">Belum ada panggil balik atas sebab lain.</p>'}
+function clearB(){pe3=null;['bsebab','bmohon','bkuat','btempat','bnama'].forEach(function(k){$(k).value=''})}
+function drawB(r){var l=r.pbl||[];$('blist').innerHTML=l.length?l.map(function(q,i){return '<div class="pc'+(pe3===i?' on':'')+'"><span><b>'+esc(q.sebab)+'</b><br>Mohon: '+(dmy(q.mohon)||'-')+' | Berkuatkuasa: '+(dmy(q.kuat)||'Belum diluluskan')+((q.tempat||q.nama)?'<br>Lokasi: '+esc(((q.tempat||'')+(q.nama?' ('+q.nama+')':'')).trim()):'')+'</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sec" data-bi="'+i+'">Kemas kini</button><button type="button" class="sec" style="color:var(--dg)" data-bd="'+i+'">Padam</button></span></div>'}).join(''):'<p class="hint" style="padding:0 16px">Belum ada panggil balik atas sebab lain.</p>'}
 $('bd').addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault()});
-$('blist').addEventListener('click',function(e){var b=e.target.closest('button[data-bi]');if(!b)return;var r=curRow(),i=+b.dataset.bi,q=r.pbl[i];pe3=i;$('bsebab').value=q.sebab||'';$('bmohon').value=q.mohon||'';$('bkuat').value=q.kuat||'';$('bmsg').textContent='';drawB(r)});
+$('blist').addEventListener('click',function(e){var b=e.target.closest('button[data-bi]');if(!b)return;var r=curRow(),i=+b.dataset.bi,q=r.pbl[i];pe3=i;$('bsebab').value=q.sebab||'';$('bmohon').value=q.mohon||'';$('bkuat').value=q.kuat||'';$('btempat').value=q.tempat||'';$('bnama').value=q.nama||'';$('bmsg').textContent='';drawB(r)});
 $('bnew').addEventListener('click',function(){clearB();$('bmsg').textContent='';drawB(curRow())});
-$('bsave').addEventListener('click',function(){var r=curRow(),q={sebab:$('bsebab').value.trim(),mohon:$('bmohon').value,kuat:$('bkuat').value},e='';
+$('bsave').addEventListener('click',function(){var r=curRow(),q={sebab:$('bsebab').value.trim(),mohon:$('bmohon').value,kuat:$('bkuat').value,tempat:$('btempat').value,nama:$('bnama').value.trim()},e='';
 if(!q.sebab)e='Nyatakan sebab panggil balik.';else if(q.mohon&&q.kuat&&q.kuat<q.mohon)e='Tarikh berkuatkuasa tidak boleh sebelum tarikh mohon.';
 if(e){$('err').textContent=e;return}
 $('err').textContent='';r.pbl=r.pbl||[];q.u=NOW();q.pid=pe3===null?uid():r.pbl[pe3].pid;if(pe3===null)r.pbl.push(q);else r.pbl[pe3]=q;save();clearB();drawB(r);render();
@@ -1002,7 +1004,7 @@ $('tclose').addEventListener('click',function(){$('tdlg').close()});
 $('tlist').addEventListener('click',function(e){var b=e.target.closest('button[data-tr]');if(!b)return;var x=window.TRL[+b.dataset.tr];if(!x)return;x.r.del='';x.r.ru=NOW();saveAll();kick();rows=DB[C.key];drawTrash();render()});
 idleReset();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
-var APPV='4.6';function chkVer(){if(!/^https?:/.test(location.protocol)||navigator.onLine===false)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/\(v(\d+\.\d+)\)/.exec(t||'');if(m&&m[1]!==APPV&&parseFloat(m[1])>parseFloat(APPV))toast('Versi baharu (v'+m[1]+') tersedia.',function(){fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;var c1=r.clone(),c2=r.clone();return caches.open('seliaan-v3').then(function(c){return Promise.all([c.put('index.html',c1),c.put('./',c2)])})}).catch(function(){}).then(function(){location.reload()})},'Muat semula',30000)}).catch(function(){})}
+var APPV='4.7';function chkVer(){if(!/^https?:/.test(location.protocol)||navigator.onLine===false)return;fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/\(v(\d+\.\d+)\)/.exec(t||'');if(m&&m[1]!==APPV&&parseFloat(m[1])>parseFloat(APPV))toast('Versi baharu (v'+m[1]+') tersedia.',function(){fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;var c1=r.clone(),c2=r.clone();return caches.open('seliaan-v3').then(function(c){return Promise.all([c.put('index.html',c1),c.put('./',c2)])})}).catch(function(){}).then(function(){location.reload()})},'Muat semula',30000)}).catch(function(){})}
 setTimeout(chkVer,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(chkVer,1500)});
 loadAuth();if(pinCfg())lockNow();gate();if(CFG&&AUTH)syncNow(true);
 </script>
